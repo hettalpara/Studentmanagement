@@ -38,7 +38,9 @@ function App() {
             <th>Delete</th>
           </tr>
         </thead>
-        <tbody></tbody>
+        <tbody>
+          
+        </tbody>
       </table>
       </div>
   );
