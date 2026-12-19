@@ -1,6 +1,8 @@
+import os
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, HTTPException
 import psycopg2
+from dotenv import load_dotenv
 from pydantic import BaseModel  
 
 app = FastAPI()
@@ -12,19 +14,20 @@ app.add_middleware(
     allow_methods=["*"],  # Allows all HTTP methods (GET, POST, PUT, DELETE, etc.)
     allow_headers=["*"],  # Allows all headers
 )
-connection = psycopg2.connect(
-    host='localhost',
-    port='5432',
-    database='postgres',
-    user='postgres',
-    password='4533'
-)
+
+load_dotenv()
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL environment variable is not set")
+
+connection = psycopg2.connect(DATABASE_URL)
+
 
 class Student(BaseModel):
-    id: int = None
-    name: str = None
-    course: str = None
-
+    id: int
+    name: str
+    course: str
 
 #get all students
 @app.get('/students')

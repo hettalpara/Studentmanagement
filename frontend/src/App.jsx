@@ -8,10 +8,12 @@ function App() {
   const [id, setId] = useState('')
   const [name, setName] = useState('')
   const [course, setCourse] = useState('')
-  
+  const [isEdit, setIsEdit]=useState(false)
+  const [editId, setEditId]=useState('')
+  const BASE_URL = 'http://127.0.0.1:8000'
   console.log(id, name, course)
   async function fetchAllStudents() {
-    const response = await axios.get('http://127.0.0.1:8000/students')
+    const response = await axios.get(`${BASE_URL}/students`)
     const result = response.data
     setStudents(result)  
   }
@@ -19,7 +21,6 @@ function App() {
   //useEffect(function, array)
   useEffect(() => {
     fetchAllStudents()  
-
   } , [])
   
   function saveId(Event) {
@@ -31,15 +32,43 @@ function App() {
   function saveCourse(Event) {
     setCourse(Event.target.value)
   }
+
+  async function SubmitFrom(event){
+    event.preventDefault()
+    if(isEdit){
+      const response = await axios.put(`${BASE_URL}/students/${editId}`, {id:id, name:name, course:course})
+      window.alert(response.data?.detail || 'Record Updated Successfully')
+      await fetchAllStudents()
+    }else{
+      const response = await axios.post(`${BASE_URL}/students`, {id:id, name:name, course:course})
+      window.alert(response.data.detail)
+      await fetchAllStudents() 
+    }
+  }
+  async function EditData(s){
+    setEditId(s.id)
+    setId(s.id)
+    setName(s.name)
+    setCourse(s.course)
+    setIsEdit(true)
+  }
+  async function DeleteData(id){
+    console.log(id)
+    const response = await axios.delete(`${BASE_URL}/students/${id}`, {id:id, name:name, course:course})
+    fetchAllStudents()
+    window.alert(response.data.detail)
+  }
+
   return (
     <div className='container'>
       <h1>Student Management System</h1>
-      <form className='student-form'>
-        <input type="number" placeholder="ID" onChange={saveId}/>
-        <input type="text" placeholder="Name" onChange={saveName} />
-        <input type="text" placeholder="Course" onChange={saveCourse}/> 
-        <button >Submit</button>
+      <form className='student-form' onSubmit={SubmitFrom}>
+        <input type="number" placeholder="ID" onChange={saveId} value={id}/>
+        <input type="text" placeholder="Name" onChange={saveName} value={name}/>
+        <input type="text" placeholder="Course" onChange={saveCourse} value={course}/> 
+        <button type="submit">{isEdit==true ? 'update' : 'submit'}</button>
       </form>
+
       <table>
         <thead>
           <tr>
@@ -57,8 +86,8 @@ function App() {
                 <td>{s.id}</td>
                 <td>{s.name}</td>
                 <td>{s.course}</td>
-                <td><button className="edit-btn">Edit</button></td>
-                <td><button className="delete-btn">Delete</button></td>
+                <td><button type="button" className='edit-btn' onClick={ ()=>{EditData(s)} }>Edit</button></td>
+                <td><button type="button" className='delete-btn' onClick={ ()=>{DeleteData(s.id)} }>Delete</button></td>
               </tr>
             )
           }) }
