@@ -21,9 +21,6 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL environment variable is not set")
 
-connection = psycopg2.connect(DATABASE_URL)
-
-
 class Student(BaseModel):
     id: int
     name: str
@@ -32,6 +29,7 @@ class Student(BaseModel):
 #get all students
 @app.get('/students')
 def get_all_students():
+    connection = psycopg2.connect(DATABASE_URL)
     cursor = connection.cursor()
     cursor.execute('SELECT * FROM students')
     rows = cursor.fetchall()
@@ -44,15 +42,18 @@ def get_all_students():
             'course': row[2],
         })
     cursor.close()
+    connection.close()
     return result
 
 @app.get('/students/{id}')
 def get_single_student(id):
     try:
+        connection = psycopg2.connect(DATABASE_URL)
         cursor = connection.cursor()
         cursor.execute('SELECT * FROM students WHERE id = %s', (id,))
         row = cursor.fetchone()
         cursor.close()
+        connection.close()
         return {
             'id': row[0],
             'name': row[1],
@@ -66,10 +67,12 @@ def get_single_student(id):
 
 def create_student_record(student: Student):
     try:
+        connection = psycopg2.connect(DATABASE_URL)
         cursor = connection.cursor()
         cursor.execute('INSERT INTO students (id, name, course) VALUES (%s, %s, %s)',(student.id, student.name, student.course), )
         connection.commit()
         cursor.close()
+        connection.close()
         raise HTTPException(status_code=201, detail='Student record successfully created!')
     
     except psycopg2.IntegrityError:
@@ -80,6 +83,7 @@ def create_student_record(student: Student):
 #Update student record
 @app.put('/students/{id}')
 def update_student_record(id: int, student: Student):
+    connection = psycopg2.connect(DATABASE_URL)
     cursor = connection.cursor()
     try:
         cursor.execute('UPDATE students SET id = %s, name = %s, course = %s WHERE id = %s', (student.id, student.name, student.course, id),)
@@ -95,6 +99,7 @@ def update_student_record(id: int, student: Student):
 #partial update
 @app.patch('/students/{id}')
 def partial_update(id: int, student: Student):
+    connection = psycopg2.connect(DATABASE_URL)
     cursor = connection.cursor()
     if(student.id != None):
         cursor.execute('UPDATE students SET id = %s WHERE id = %s', (student.id, id),)
@@ -112,6 +117,7 @@ def partial_update(id: int, student: Student):
 #Delete student record
 @app.delete('/students/{id}')
 def delete_record(id: int):
+    connection = psycopg2.connect(DATABASE_URL)
     cursor = connection.cursor()
     cursor.execute('DELETE FROM students WHERE id = %s', (id,),)
     connection.commit()
